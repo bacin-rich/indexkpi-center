@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>指标监控</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#007AFF', // 移动蓝
+                        secondary: '#E3F2FD',
+                        accent: '#0056b3',
+                        neutral: '#f5f5f5',
+                        'neutral-dark': '#e0e0e0'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .card-shadow {
+                box-shadow: 0 2px 8px rgba(0, 122, 255, 0.1);
+            }
+            .btn-hover {
+                @apply transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5;
+            }
+            .nav-item-active {
+                @apply border-b-2 border-primary text-primary;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans">
+    <!-- 顶部导航栏 -->
+    <header class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-3">
+            <div class="flex items-center justify-between">
+                <!-- 左侧导航链接 -->
+                <div class="flex space-x-6">
+                    <a href="index.html" class="py-2 px-1 border-b-2 border-transparent text-gray-500 hover:text-primary hover:border-primary">
+                        指标中心
+                    </a>
+                    <a href="metric-set-management.html" class="py-2 px-1 border-b-2 border-transparent text-gray-500 hover:text-primary hover:border-primary">
+                        指标集
+                    </a>
+                    <a href="metric-monitoring.html" class="py-2 px-1 border-b-2 border-primary text-primary font-medium">
+                        指标监控
+                    </a>
+                </div>
+                <!-- 右侧标题和操作 -->
+                <div class="flex items-center space-x-4">
+                    <div class="flex items-center">
+                        <div class="w-8 h-8 rounded-lg bg-primary flex items-center justify-center mr-3">
+                            <i class="fa fa-line-chart text-white"></i>
+                        </div>
+                        <h1 class="text-xl font-bold text-gray-800">指标监控中心</h1>
+                    </div>
+                    <button class="px-3 py-1 rounded-full bg-secondary text-primary text-sm flex items-center">
+                        <i class="fa fa-refresh mr-1"></i> 刷新数据
+                    </button>
+                    <div class="relative">
+                        <button class="w-9 h-9 rounded-full bg-gray-200 flex items-center justify-center">
+                            <i class="fa fa-user text-gray-600"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主内容区 -->
+    <main class="container mx-auto px-4 py-6">
+
+        <!-- 监控概览卡片 -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+            <div class="bg-white rounded-xl p-4 card-shadow">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-500">数据质量问题</p>
+                        <h3 class="text-2xl font-bold text-red-500">23</h3>
+                    </div>
+                    <div class="w-10 h-10 rounded-lg bg-red-100 flex items-center justify-center">
+                        <i class="fa fa-exclamation-circle text-red-500"></i>
+                    </div>
+                </div>
+                <div class="mt-2 text-xs text-red-500 flex items-center">
+                    <i class="fa fa-arrow-up mr-1"></i> 较昨日增长 8.7%
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-xl p-4 card-shadow">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-500">今日API调用</p>
+                        <h3 class="text-2xl font-bold text-primary">12,548</h3>
+                    </div>
+                    <div class="w-10 h-10 rounded-lg bg-secondary flex items-center justify-center">
+                        <i class="fa fa-code-fork text-primary"></i>
+                    </div>
+                </div>
+                <div class="mt-2 text-xs text-green-500 flex items-center">
+                    <i class="fa fa-arrow-up mr-1"></i> 较昨日增长 12.3%
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-xl p-4 card-shadow">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-500">平均响应时间</p>
+                        <h3 class="text-2xl font-bold text-primary">128ms</h3>
+                    </div>
+                    <div class="w-10 h-10 rounded-lg bg-secondary flex items-center justify-center">
+                        <i class="fa fa-clock-o text-primary"></i>
+                    </div>
+                </div>
+                <div class="mt-2 text-xs text-green-500 flex items-center">
+                    <i class="fa fa-arrow-down mr-1"></i> 较昨日下降 8.7%
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-xl p-4 card-shadow">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-500">数据质量得分</p>
+                        <h3 class="text-2xl font-bold text-green-500">92.5</h3>
+                    </div>
+                    <div class="w-10 h-10 rounded-lg bg-green-100 flex items-center justify-center">
+                        <i class="fa fa-check-circle text-green-500"></i>
+                    </div>
+                </div>
+                <div class="mt-2 text-xs text-green-500 flex items-center">
+                    <i class="fa fa-arrow-up mr-1"></i> 较昨日提升 0.3%
+                </div>
+            </div>
+        </div>
+
+        <!-- 指标监控 -->
+        <div id="section-monitoring" class="space-y-6 mb-8">
+            <!-- 指标监控概览 -->
+            <div class="bg-white rounded-xl p-4 card-shadow">
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">指标监控</h3>
+                
+                <!-- 监控标签页 -->
+                <div class="border-b border-gray-200 mb-4">
+                    <ul class="flex space-x-6">
+                        <li>
+                            <a href="#" class="py-2 px-1 border-b-2 border-primary text-primary font-medium" data-target="data-quality-monitoring">
+                                数据质量监控
+                            </a>
+                        </li>
+                        <li>
+                            <a href="#" class="py-2 px-1 border-b-2 border-transparent text-gray-500 hover:text-primary hover:border-primary" data-target="service-monitoring">
+                                服务监控
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+                
+                <!-- 数据质量监控内容 -->
+                <div id="data-quality-monitoring" class="space-y-6">
+                    <!-- 数据质量概览 -->
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div class="border border-gray-100 rounded-lg p-3 bg-gray-50">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-sm font-medium text-gray-600">完整性问题</span>
+                                <span class="text-lg font-bold text-red-500">12</span>
+                            </div>
+                            <div class="text-xs text-gray-500">空值/缺数</div>
+                        </div>
+                        
+                        <div class="border border-gray-100 rounded-lg p-3 bg-gray-50">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-sm font-medium text-gray-600">准确性问题</span>
+                                <span class="text-lg font-bold text-orange-500">8</span>
+                            </div>
+                            <div class="text-xs text-gray-500">数值波动异常</div>
+                        </div>
+                        
+                        <div class="border border-gray-100 rounded-lg p-3 bg-gray-50">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-sm font-medium text-gray-600">及时性问题</span>
+                                <span class="text-lg font-bold text-yellow-500">3</span>
+                            </div>
+                            <div class="text-xs text-gray-500">未按时产出</div>
+                        </div>
+                        
+                        <div class="border border-gray-100 rounded-lg p-3 bg-gray-50">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-sm font-medium text-gray-600">数据质量得分</span>
+                                <span class="text-lg font-bold text-green-500">92.5</span>
+                            </div>
+                            <div class="text-xs text-gray-500">总体健康度</div>
+                        </div>
+                    </div>
+                    
+                    <!-- 数据质量详情 -->
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead class="bg-gray-50 border-b border-gray-200">
+                                <tr>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">指标名称</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">监控类型</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">问题描述</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">发现时间</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">状态</th>
+                                    <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-200">
+                                <tr class="hover:bg-gray-50">
+                                    <td class="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">CP存量-带宽运营-升腾</td>
+                                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-600">完整性</td>
+                                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-600">存在空值</td>
+                                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-600">2026-02-10 08:30</td>
+                                    <td class="px-4 py-3 whitespace-nowrap">
+                                        <span class="px-2 py-1 bg-red-50 text-red-600 text-xs rounded-full">未处理</span>
+                                    </td>
+                                    <td class="px-4 py-3 whitespace-nowrap text-right text-sm font-medium">
+                                        <button class="text-primary">查看详情</button>
+                                    </td>
+                                </tr>
+                                <tr class="hover:bg-gray-50">
+                                    <td class="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">CP存量-带宽运营-睿因</td>
+                                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-600">准确性</td>
+                                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-600">环比波动超过50%</td>
+                                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-600">2026-02-10 09:15</td>
+                                    <td class="px-4 py-3 whitespace-nowrap">
+                                        <span class="px-2 py-1 bg-yellow-50 text-yellow-600 text-xs rounded-full">处理中</span>
+                                    </td>
+                                    <td class="px-4 py-3 whitespace-nowrap text-right text-sm font-medium">
+                                        <button class="text-primary">查看详情</button>
+                                    </td>
+                                </tr>
+                                <tr class="hover:bg-gray-50">
+                                    <td class="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">CP存量-带宽运营-海同</td>
+                                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-600">及时性</td>
+                                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-600">未按时产出</td>
+                                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-600">2026-02-10 10:00</td>
+                                    <td class="px-4 py-3 whitespace-nowrap">
+                                        <span class="px-2 py-1 bg-red-50 text-red-600 text-xs rounded-full">未处理</span>
+                                    </td>
+                                    <td class="px-4 py-3 whitespace-nowrap text-right text-sm font-medium">
+                                        <button class="text-primary">查看详情</button>
+                                    </td>
+                                </tr>
+                                <tr class="hover:bg-gray-50">
+                                    <td class="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">日均活跃用户数</td>
+                                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-600">完整性</td>
+                                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-600">存在缺数</td>
+                                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-600">2026-02-10 07:45</td>
+                                    <td class="px-4 py-3 whitespace-nowrap">
+                                        <span class="px-2 py-1 bg-green-50 text-green-600 text-xs rounded-full">已处理</span>
+                                    </td>
+                                    <td class="px-4 py-3 whitespace-nowrap text-right text-sm font-medium">
+                                        <button class="text-primary">查看详情</button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <!-- 服务监控内容 -->
+                <div id="service-monitoring" class="space-y-6 hidden">
+                    <!-- 服务监控概览 -->
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div class="border border-gray-100 rounded-lg p-3 bg-gray-50">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-sm font-medium text-gray-600">今日API调用</span>
+                                <span class="text-lg font-bold text-primary">12,548</span>
+                            </div>
+                            <div class="text-xs text-green-500">较昨日增长 12.3%</div>
+                        </div>
+                        
+                        <div class="border border-gray-100 rounded-lg p-3 bg-gray-50">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-sm font-medium text-gray-600">平均响应时间</span>
+                                <span class="text-lg font-bold text-primary">128ms</span>
+                            </div>
+                            <div class="text-xs text-green-500">较昨日下降 8.7%</div>
+                        </div>
+                        
+                        <div class="border border-gray-100 rounded-lg p-3 bg-gray-50">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-sm font-medium text-gray-600">最大并发数</span>
+                                <span class="text-lg font-bold text-primary">256</span>
+                            </div>
+                            <div class="text-xs text-gray-500">今日峰值</div>
+                        </div>
+                        
+                        <div class="border border-gray-100 rounded-lg p-3 bg-gray-50">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-sm font-medium text-gray-600">错误率</span>
+                                <span class="text-lg font-bold text-green-500">0.2%</span>
+                            </div>
+                            <div class="text-xs text-gray-500">API调用错误率</div>
+                        </div>
+                    </div>
+                    
+                    <!-- 服务监控详情 -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- API调用情况 -->
+                        <div class="border border-gray-100 rounded-lg p-4">
+                            <h4 class="text-base font-semibold text-gray-800 mb-3">API调用情况</h4>
+                            <div class="overflow-x-auto">
+                                <table class="w-full">
+                                    <thead class="bg-gray-50 border-b border-gray-200">
+                                        <tr>
+                                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">API名称</th>
+                                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">调用次数</th>
+                                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">错误次数</th>
+                                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">成功率</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="bg-white divide-y divide-gray-200">
+                                        <tr class="hover:bg-gray-50">
+                                            <td class="px-4 py-2 whitespace-nowrap text-sm font-medium text-gray-900">getMetricData</td>
+                                            <td class="px-4 py-2 whitespace-nowrap text-sm text-gray-600">5,234</td>
+                                            <td class="px-4 py-2 whitespace-nowrap text-sm text-red-500">8</td>
+                                            <td class="px-4 py-2 whitespace-nowrap text-sm text-green-500">99.8%</td>
+                                        </tr>
+                                        <tr class="hover:bg-gray-50">
+                                            <td class="px-4 py-2 whitespace-nowrap text-sm font-medium text-gray-900">getMetricList</td>
+                                            <td class="px-4 py-2 whitespace-nowrap text-sm text-gray-600">3,876</td>
+                                            <td class="px-4 py-2 whitespace-nowrap text-sm text-red-500">3</td>
+                                            <td class="px-4 py-2 whitespace-nowrap text-sm text-green-500">99.9%</td>
+                                        </tr>
+                                        <tr class="hover:bg-gray-50">
+                                            <td class="px-4 py-2 whitespace-nowrap text-sm font-medium text-gray-900">getMetricCompare</td>
+                                            <td class="px-4 py-2 whitespace-nowrap text-sm text-gray-600">1,987</td>
+                                            <td class="px-4 py-2 whitespace-nowrap text-sm text-red-500">2</td>
+                                            <td class="px-4 py-2 whitespace-nowrap text-sm text-green-500">99.9%</td>
+                                        </tr>
+                                        <tr class="hover:bg-gray-50">
+                                            <td class="px-4 py-2 whitespace-nowrap text-sm font-medium text-gray-900">getMetricDetail</td>
+                                            <td class="px-4 py-2 whitespace-nowrap text-sm text-gray-600">1,451</td>
+                                            <td class="px-4 py-2 whitespace-nowrap text-sm text-red-500">1</td>
+                                            <td class="px-4 py-2 whitespace-nowrap text-sm text-green-500">99.9%</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        
+                        <!-- 性能监控 -->
+                        <div class="border border-gray-100 rounded-lg p-4">
+                            <h4 class="text-base font-semibold text-gray-800 mb-3">性能监控</h4>
+                            <div class="overflow-x-auto">
+                                <table class="w-full">
+                                    <thead class="bg-gray-50 border-b border-gray-200">
+                                        <tr>
+                                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">API名称</th>
+                                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">平均响应时间</th>
+                                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">最大响应时间</th>
+                                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">P95响应时间</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="bg-white divide-y divide-gray-200">
+                                        <tr class="hover:bg-gray-50">
+                                            <td class="px-4 py-2 whitespace-nowrap text-sm font-medium text-gray-900">getMetricData</td>
+                                            <td class="px-4 py-2 whitespace-nowrap text-sm text-gray-600">156ms</td>
+                                            <td class="px-4 py-2 whitespace-nowrap text-sm text-gray-600">458ms</td>
+                                            <td class="px-4 py-2 whitespace-nowrap text-sm text-gray-600">287ms</td>
+                                        </tr>
+                                        <tr class="hover:bg-gray-50">
+                                            <td class="px-4 py-2 whitespace-nowrap text-sm font-medium text-gray-900">getMetricList</td>
+                                            <td class="px-4 py-2 whitespace-nowrap text-sm text-gray-600">98ms</td>
+                                            <td class="px-4 py-2 whitespace-nowrap text-sm text-gray-600">234ms</td>
+                                            <td class="px-4 py-2 whitespace-nowrap text-sm text-gray-600">187ms</td>
+                                        </tr>
+                                        <tr class="hover:bg-gray-50">
+                                            <td class="px-4 py-2 whitespace-nowrap text-sm font-medium text-gray-900">getMetricCompare</td>
+                                            <td class="px-4 py-2 whitespace-nowrap text-sm text-gray-600">134ms</td>
+                                            <td class="px-4 py-2 whitespace-nowrap text-sm text-gray-600">387ms</td>
+                                            <td class="px-4 py-2 whitespace-nowrap text-sm text-gray-600">245ms</td>
+                                        </tr>
+                                        <tr class="hover:bg-gray-50">
+                                            <td class="px-4 py-2 whitespace-nowrap text-sm font-medium text-gray-900">getMetricDetail</td>
+                                            <td class="px-4 py-2 whitespace-nowrap text-sm text-gray-600">87ms</td>
+                                            <td class="px-4 py-2 whitespace-nowrap text-sm text-gray-600">198ms</td>
+                                            <td class="px-4 py-2 whitespace-nowrap text-sm text-gray-600">145ms</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 应用调用情况 -->
+                    <div class="border border-gray-100 rounded-lg p-4">
+                        <h4 class="text-base font-semibold text-gray-800 mb-3">应用调用情况</h4>
+                        <div class="overflow-x-auto">
+                            <table class="w-full">
+                                <thead class="bg-gray-50 border-b border-gray-200">
+                                    <tr>
+                                        <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">应用名称</th>
+                                        <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">调用次数</th>
+                                        <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">错误次数</th>
+                                        <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">成功率</th>
+                                        <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">平均响应时间</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="bg-white divide-y divide-gray-200">
+                                    <tr class="hover:bg-gray-50">
+                                        <td class="px-4 py-2 whitespace-nowrap text-sm font-medium text-gray-900">运营分析平台</td>
+                                        <td class="px-4 py-2 whitespace-nowrap text-sm text-gray-600">4,876</td>
+                                        <td class="px-4 py-2 whitespace-nowrap text-sm text-red-500">5</td>
+                                        <td class="px-4 py-2 whitespace-nowrap text-sm text-green-500">99.9%</td>
+                                        <td class="px-4 py-2 whitespace-nowrap text-sm text-gray-600">124ms</td>
+                                    </tr>
+                                    <tr class="hover:bg-gray-50">
+                                        <td class="px-4 py-2 whitespace-nowrap text-sm font-medium text-gray-900">数据可视化系统</td>
+                                        <td class="px-4 py-2 whitespace-nowrap text-sm text-gray-600">3,245</td>
+                                        <td class="px-4 py-2 whitespace-nowrap text-sm text-red-500">3</td>
+                                        <td class="px-4 py-2 whitespace-nowrap text-sm text-green-500">99.9%</td>
+                                        <td class="px-4 py-2 whitespace-nowrap text-sm text-gray-600">112ms</td>
+                                    </tr>
+                                    <tr class="hover:bg-gray-50">
+                                        <td class="px-4 py-2 whitespace-nowrap text-sm font-medium text-gray-900">业务监控平台</td>
+                                        <td class="px-4 py-2 whitespace-nowrap text-sm text-gray-600">2,876</td>
+                                        <td class="px-4 py-2 whitespace-nowrap text-sm text-red-500">2</td>
+                                        <td class="px-4 py-2 whitespace-nowrap text-sm text-green-500">99.9%</td>
+                                        <td class="px-4 py-2 whitespace-nowrap text-sm text-gray-600">145ms</td>
+                                    </tr>
+                                    <tr class="hover:bg-gray-50">
+                                        <td class="px-4 py-2 whitespace-nowrap text-sm font-medium text-gray-900">移动APP</td>
+                                        <td class="px-4 py-2 whitespace-nowrap text-sm text-gray-600">1,551</td>
+                                        <td class="px-4 py-2 whitespace-nowrap text-sm text-red-500">4</td>
+                                        <td class="px-4 py-2 whitespace-nowrap text-sm text-green-500">99.7%</td>
+                                        <td class="px-4 py-2 whitespace-nowrap text-sm text-gray-600">167ms</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 监控趋势图表 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+            <!-- 数据质量趋势 -->
+            <div class="bg-white rounded-xl p-4 card-shadow">
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">数据质量趋势</h3>
+                <div class="h-64">
+                    <canvas id="dataQualityChart"></canvas>
+                </div>
+            </div>
+            
+            <!-- API调用趋势 -->
+            <div class="bg-white rounded-xl p-4 card-shadow">
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">API调用趋势</h3>
+                <div class="h-64">
+                    <canvas id="apiCallChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- JavaScript -->
+    <script>
+        // 标签页切换功能
+        document.addEventListener('DOMContentLoaded', function() {
+            const tabs = document.querySelectorAll('[data-target]');
+            tabs.forEach(tab => {
+                tab.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    
+                    // 移除所有标签页的活动状态
+                    tabs.forEach(t => {
+                        t.classList.remove('border-primary', 'text-primary');
+                        t.classList.add('border-transparent', 'text-gray-500');
+                    });
+                    
+                    // 添加当前标签页的活动状态
+                    this.classList.remove('border-transparent', 'text-gray-500');
+                    this.classList.add('border-primary', 'text-primary');
+                    
+                    // 隐藏所有内容
+                    const contents = document.querySelectorAll('#data-quality-monitoring, #service-monitoring');
+                    contents.forEach(content => {
+                        content.classList.add('hidden');
+                    });
+                    
+                    // 显示目标内容
+                    const target = this.getAttribute('data-target');
+                    document.getElementById(target).classList.remove('hidden');
+                });
+            });
+
+            // 初始化数据质量趋势图表
+            const dataQualityCtx = document.getElementById('dataQualityChart').getContext('2d');
+            const dataQualityChart = new Chart(dataQualityCtx, {
+                type: 'line',
+                data: {
+                    labels: ['1月25日', '1月26日', '1月27日', '1月28日', '1月29日', '1月30日', '1月31日'],
+                    datasets: [
+                        {
+                            label: '完整性问题',
+                            data: [15, 14, 13, 16, 14, 12, 12],
+                            borderColor: '#ef4444',
+                            backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                            tension: 0.3
+                        },
+                        {
+                            label: '准确性问题',
+                            data: [10, 9, 8, 11, 9, 8, 8],
+                            borderColor: '#f97316',
+                            backgroundColor: 'rgba(249, 115, 22, 0.1)',
+                            tension: 0.3
+                        },
+                        {
+                            label: '及时性问题',
+                            data: [5, 4, 3, 6, 4, 3, 3],
+                            borderColor: '#eab308',
+                            backgroundColor: 'rgba(234, 179, 8, 0.1)',
+                            tension: 0.3
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        }
+                    }
+                }
+            });
+
+            // 初始化API调用趋势图表
+            const apiCallCtx = document.getElementById('apiCallChart').getContext('2d');
+            const apiCallChart = new Chart(apiCallCtx, {
+                type: 'line',
+                data: {
+                    labels: ['1月25日', '1月26日', '1月27日', '1月28日', '1月29日', '1月30日', '1月31日'],
+                    datasets: [
+                        {
+                            label: 'API调用次数',
+                            data: [10245, 11342, 10876, 11567, 12123, 11876, 12548],
+                            borderColor: '#007AFF',
+                            backgroundColor: 'rgba(0, 122, 255, 0.1)',
+                            tension: 0.3,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: '平均响应时间(ms)',
+                            data: [145, 142, 138, 135, 132, 130, 128],
+                            borderColor: '#10b981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                            tension: 0.3,
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        }
+                    },
+                    scales: {
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            title: {
+                                display: true,
+                                text: '调用次数'
+                            }
+                        },
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            title: {
+                                display: true,
+                                text: '响应时间(ms)'
+                            },
+                            grid: {
+                                drawOnChartArea: false,
+                            },
+                        },
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>指标集管理 - 指标管理中心</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#007AFF', // 移动蓝
+                        secondary: '#E3F2FD',
+                        accent: '#0056b3',
+                        neutral: '#f5f5f5',
+                        'neutral-dark': '#e0e0e0'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .card-shadow {
+                box-shadow: 0 2px 8px rgba(0, 122, 255, 0.1);
+            }
+            .btn-hover {
+                @apply transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5;
+            }
+            .nav-item-active {
+                @apply border-b-2 border-primary text-primary;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans">
+    <!-- 顶部导航栏 -->
+    <header class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-3">
+            <div class="flex items-center justify-between">
+                <!-- 左侧导航链接 -->
+                <div class="flex space-x-6">
+                    <a href="index.html" class="py-2 px-1 border-b-2 border-transparent text-gray-500 hover:text-primary hover:border-primary">
+                        指标中心
+                    </a>
+                    <a href="metric-set-management.html" class="py-2 px-1 border-b-2 border-primary text-primary font-medium">
+                        指标集
+                    </a>
+                    <a href="metric-monitoring.html" class="py-2 px-1 border-b-2 border-transparent text-gray-500 hover:text-primary hover:border-primary">
+                        指标监控
+                    </a>
+                </div>
+                <!-- 右侧标题和操作 -->
+                <div class="flex items-center space-x-4">
+                    <div class="flex items-center">
+                        <div class="w-8 h-8 rounded-lg bg-primary flex items-center justify-center mr-3">
+                            <i class="fa fa-line-chart text-white"></i>
+                        </div>
+                        <h1 class="text-xl font-bold text-gray-800">指标管理中心</h1>
+                    </div>
+                    <button class="px-3 py-1 rounded-full bg-secondary text-primary text-sm flex items-center">
+                        <i class="fa fa-refresh mr-1"></i> 刷新数据
+                    </button>
+                    <div class="relative">
+                        <button class="w-9 h-9 rounded-full bg-gray-200 flex items-center justify-center">
+                            <i class="fa fa-user text-gray-600"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 新建指标集模态框 -->
+    <div id="createSetModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-xl w-full max-w-5xl max-h-[90vh] overflow-y-auto">
+            <div class="p-5 border-b border-gray-200 flex justify-between items-center">
+                <h3 class="text-lg font-semibold text-gray-800">新建指标集</h3>
+                <button id="closeCreateSetModal" class="text-gray-400 hover:text-gray-600">
+                    <i class="fa fa-times text-xl"></i>
+                </button>
+            </div>
+            <div class="p-5">
+                <!-- 指标集基本信息 -->
+                <div class="mb-6">
+                    <h4 class="text-base font-semibold text-gray-800 mb-3">指标集基本信息</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">指标集中文名称 <span class="text-red-500">*</span></label>
+                            <input type="text" class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary" placeholder="请输入">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">指标集编码 <span class="text-red-500">*</span></label>
+                            <input type="text" id="metricSetCode" class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary bg-gray-100 cursor-not-allowed" placeholder="自动生成" readonly>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">是否生效 <span class="text-red-500">*</span></label>
+                            <select class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary">
+                                <option>是</option>
+                                <option>否</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">维度 <span class="text-red-500">*</span></label>
+                            <select class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary">
+                                <option>地市</option>
+                                <option>省</option>
+                                <option>全国</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">指标说明 <span class="text-red-500">*</span></label>
+                            <input type="text" class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary" placeholder="请输入">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">更新周期 <span class="text-red-500">*</span></label>
+                            <select class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary">
+                                <option>日</option>
+                                <option>周</option>
+                                <option>月</option>
+                                <option>季度</option>
+                                <option>年</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 指标选择 -->
+                <div class="mb-6">
+                    <h4 class="text-base font-semibold text-gray-800 mb-3">指标选择</h4>
+                    <div class="flex flex-col md:flex-row gap-4">
+                        <!-- 左侧指标分类树形结构 -->
+                        <div class="md:w-1/2 bg-gray-50 rounded-lg p-4">
+                            <div class="mb-4">
+                                <div class="relative">
+                                    <input type="text" placeholder="请输入指标名称或编码" class="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary">
+                                    <i class="fa fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                                </div>
+                            </div>
+                            <div class="space-y-1 max-h-[400px] overflow-y-auto">
+                                <div class="tree-item">
+                                    <div class="flex items-center cursor-pointer tree-node">
+                                        <span class="flex items-center">
+                                            <i class="fa fa-caret-down text-gray-400 mr-2"></i>
+                                            <span class="font-medium">指标分类</span>
+                                        </span>
+                                    </div>
+                                    <div class="pl-6 mt-1 space-y-1 tree-children">
+                                        <div class="tree-item">
+                                            <div class="flex items-center cursor-pointer tree-node">
+                                                <span class="flex items-center">
+                                                    <i class="fa fa-caret-down text-gray-400 mr-2"></i>
+                                                    <span>CHINANET</span>
+                                                </span>
+                                            </div>
+                                            <div class="pl-6 mt-1 space-y-1 tree-children">
+                                                <div class="flex items-center cursor-pointer">
+                                                    <span class="flex items-center">
+                                                        <i class="fa fa-circle text-xs text-gray-400 mr-2"></i>
+                                                        <span>CP存量-带宽运营-升腾</span>
+                                                    </span>
+                                                </div>
+                                                <div class="flex items-center cursor-pointer">
+                                                    <span class="flex items-center">
+                                                        <i class="fa fa-circle text-xs text-gray-400 mr-2"></i>
+                                                        <span>CP存量-带宽运营-睿因</span>
+                                                    </span>
+                                                </div>
+                                                <div class="flex items-center cursor-pointer">
+                                                    <span class="flex items-center">
+                                                        <i class="fa fa-circle text-xs text-gray-400 mr-2"></i>
+                                                        <span>CP存量-带宽运营-海同</span>
+                                                    </span>
+                                                </div>
+                                                <div class="tree-item">
+                                                    <div class="flex items-center cursor-pointer tree-node">
+                                                        <span class="flex items-center">
+                                                            <i class="fa fa-caret-right text-gray-400 mr-2"></i>
+                                                            <span>N新业务-会员权益</span>
+                                                        </span>
+                                                    </div>
+                                                    <div class="pl-6 mt-1 space-y-1 tree-children hidden">
+                                                        <div class="flex items-center cursor-pointer">
+                                                            <span class="flex items-center">
+                                                                <i class="fa fa-circle text-xs text-gray-400 mr-2"></i>
+                                                                <span>N新业务-会员权益-会员权益新增</span>
+                                                            </span>
+                                                        </div>
+                                                        <div class="flex items-center cursor-pointer">
+                                                            <span class="flex items-center">
+                                                                <i class="fa fa-circle text-xs text-gray-400 mr-2"></i>
+                                                                <span>N新业务-会员权益-会员权益存量</span>
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="tree-item">
+                                            <div class="flex items-center cursor-pointer tree-node">
+                                                <span class="flex items-center">
+                                                    <i class="fa fa-caret-right text-gray-400 mr-2"></i>
+                                                    <span>家庭业务</span>
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <div class="tree-item">
+                                            <div class="flex items-center cursor-pointer tree-node">
+                                                <span class="flex items-center">
+                                                    <i class="fa fa-caret-right text-gray-400 mr-2"></i>
+                                                    <span>产品</span>
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <div class="tree-item">
+                                            <div class="flex items-center cursor-pointer tree-node">
+                                                <span class="flex items-center">
+                                                    <i class="fa fa-caret-right text-gray-400 mr-2"></i>
+                                                    <span>产品权益</span>
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 右侧已选择指标 -->
+                        <div class="md:w-1/2 bg-gray-50 rounded-lg p-4">
+                            <h5 class="text-sm font-medium text-gray-700 mb-3">已选择态：</h5>
+                            <div class="overflow-x-auto">
+                                <table class="w-full">
+                                    <thead class="bg-gray-100 border-b border-gray-200">
+                                        <tr>
+                                            <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">序号</th>
+                                            <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">指标</th>
+                                            <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">指标周期</th>
+                                            <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">同比</th>
+                                            <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">环比</th>
+                                            <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">操作</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="bg-white divide-y divide-gray-200">
+                                        <tr>
+                                            <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-600">1</td>
+                                            <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-600">CP存量-带宽运营-升腾</td>
+                                            <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-600">日</td>
+                                            <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-600">
+                                                <input type="checkbox" checked class="rounded text-primary focus:ring-primary">
+                                            </td>
+                                            <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-600">
+                                                <input type="checkbox" checked class="rounded text-primary focus:ring-primary">
+                                            </td>
+                                            <td class="px-3 py-2 whitespace-nowrap text-sm text-red-500">
+                                                <button>删除</button>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-600">2</td>
+                                            <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-600">CP存量-带宽运营-睿因</td>
+                                            <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-600">日</td>
+                                            <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-600">
+                                                <input type="checkbox" class="rounded text-primary focus:ring-primary">
+                                            </td>
+                                            <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-600">
+                                                <input type="checkbox" class="rounded text-primary focus:ring-primary">
+                                            </td>
+                                            <td class="px-3 py-2 whitespace-nowrap text-sm text-red-500">
+                                                <button>删除</button>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-600">3</td>
+                                            <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-600">CP存量-带宽运营-海同</td>
+                                            <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-600">日</td>
+                                            <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-600">
+                                                <input type="checkbox" class="rounded text-primary focus:ring-primary">
+                                            </td>
+                                            <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-600">
+                                                <input type="checkbox" class="rounded text-primary focus:ring-primary">
+                                            </td>
+                                            <td class="px-3 py-2 whitespace-nowrap text-sm text-red-500">
+                                                <button>删除</button>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="p-5 border-t border-gray-200 flex justify-end space-x-3">
+                <button id="cancelCreateSet" class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50">
+                    取消
+                </button>
+                <button class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90">
+                    提交
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 查看指标集模态框 -->
+    <div id="viewSetModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-xl w-full max-w-5xl max-h-[90vh] overflow-y-auto">
+            <div class="p-5 border-b border-gray-200 flex justify-between items-center">
+                <h3 class="text-lg font-semibold text-gray-800">指标集详情</h3>
+                <button id="closeViewSetModal" class="text-gray-400 hover:text-gray-600">
+                    <i class="fa fa-times text-xl"></i>
+                </button>
+            </div>
+            <div class="p-5">
+                <!-- 指标集基本信息 -->
+                <div class="mb-6">
+                    <h4 class="text-base font-semibold text-gray-800 mb-3">指标集基本信息</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">指标集中文名称</label>
+                            <input type="text" class="w-full px-3 py-2 border border-gray-200 rounded-lg bg-gray-100 cursor-not-allowed" value="用户增长指标集" disabled>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">指标集编码</label>
+                            <input type="text" class="w-full px-3 py-2 border border-gray-200 rounded-lg bg-gray-100 cursor-not-allowed" value="INDEXSET20260115001" disabled>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">是否生效</label>
+                            <input type="text" class="w-full px-3 py-2 border border-gray-200 rounded-lg bg-gray-100 cursor-not-allowed" value="是" disabled>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">维度</label>
+                            <input type="text" class="w-full px-3 py-2 border border-gray-200 rounded-lg bg-gray-100 cursor-not-allowed" value="地市" disabled>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">指标说明</label>
+                            <input type="text" class="w-full px-3 py-2 border border-gray-200 rounded-lg bg-gray-100 cursor-not-allowed" value="用户增长相关指标集合" disabled>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">更新周期</label>
+                            <input type="text" class="w-full px-3 py-2 border border-gray-200 rounded-lg bg-gray-100 cursor-not-allowed" value="日" disabled>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 指标选择 -->
+                <div class="mb-6">
+                    <h4 class="text-base font-semibold text-gray-800 mb-3">包含指标</h4>
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead class="bg-gray-100 border-b border-gray-200">
+                                <tr>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">序号</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">指标</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">指标周期</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">同比</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">环比</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-200">
+                                <tr>
+                                    <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-600">1</td>
+                                    <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-600">CP存量-带宽运营-升腾</td>
+                                    <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-600">日</td>
+                                    <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-600">是</td>
+                                    <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-600">是</td>
+                                </tr>
+                                <tr>
+                                    <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-600">2</td>
+                                    <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-600">CP存量-带宽运营-睿因</td>
+                                    <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-600">日</td>
+                                    <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-600">否</td>
+                                    <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-600">否</td>
+                                </tr>
+                                <tr>
+                                    <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-600">3</td>
+                                    <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-600">CP存量-带宽运营-海同</td>
+                                    <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-600">日</td>
+                                    <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-600">否</td>
+                                    <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-600">否</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="p-5 border-t border-gray-200 flex justify-end">
+                <button id="closeViewSet" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90">
+                    关闭
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 编辑指标集模态框 -->
+    <div id="editSetModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-xl w-full max-w-5xl max-h-[90vh] overflow-y-auto">
+            <div class="p-5 border-b border-gray-200 flex justify-between items-center">
+                <h3 class="text-lg font-semibold text-gray-800">编辑指标集</h3>
+                <button id="closeEditSetModal" class="text-gray-400 hover:text-gray-600">
+                    <i class="fa fa-times text-xl"></i>
+                </button>
+            </div>
+            <div class="p-5">
+                <!-- 指标集基本信息 -->
+                <div class="mb-6">
+                    <h4 class="text-base font-semibold text-gray-800 mb-3">指标集基本信息</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">指标集中文名称 <span class="text-red-500">*</span></label>
+                            <input type="text" class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary" value="用户增长指标集">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">指标集编码 <span class="text-red-500">*</span></label>
+                            <input type="text" class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary bg-gray-100 cursor-not-allowed" value="INDEXSET20260115001" readonly>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">是否生效 <span class="text-red-500">*</span></label>
+                            <select class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary">
+                                <option selected>是</option>
+                                <option>否</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">维度 <span class="text-red-500">*</span></label>
+                            <select class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary">
+                                <option selected>地市</option>
+                                <option>省</option>
+                                <option>全国</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">指标说明 <span class="text-red-500">*</span></label>
+                            <input type="text" class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary" value="用户增长相关指标集合">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">更新周期 <span class="text-red-500">*</span></label>
+                            <select class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary">
+                                <option selected>日</option>
+                                <option>周</option>
+                                <option>月</option>
+                                <option>季度</option>
+                                <option>年</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 指标选择 -->
+                <div class="mb-6">
+                    <h4 class="text-base font-semibold text-gray-800 mb-3">指标选择</h4>
+                    <div class="flex flex-col md:flex-row gap-4">
+                        <!-- 左侧指标分类树形结构 -->
+                        <div class="md:w-1/2 bg-gray-50 rounded-lg p-4">
+                            <div class="mb-4">
+                                <div class="relative">
+                                    <input type="text" placeholder="请输入指标名称或编码" class="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary">
+                                    <i class="fa fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                                </div>
+                            </div>
+                            <div class="space-y-1 max-h-[400px] overflow-y-auto">
+                                <div class="tree-item">
+                                    <div class="flex items-center cursor-pointer tree-node">
+                                        <span class="flex items-center">
+                                            <i class="fa fa-caret-down text-gray-400 mr-2"></i>
+                                            <span class="font-medium">指标分类</span>
+                                        </span>
+                                    </div>
+                                    <div class="pl-6 mt-1 space-y-1 tree-children">
+                                        <div class="tree-item">
+                                            <div class="flex items-center cursor-pointer tree-node">
+                                                <span class="flex items-center">
+                                                    <i class="fa fa-caret-down text-gray-400 mr-2"></i>
+                                                    <span>CHINANET</span>
+                                                </span>
+                                            </div>
+                                            <div class="pl-6 mt-1 space-y-1 tree-children">
+                                                <div class="flex items-center cursor-pointer">
+                                                    <span class="flex items-center">
+                                                        <i class="fa fa-circle text-xs text-gray-400 mr-2"></i>
+                                                        <span>CP存量-带宽运营-升腾</span>
+                                                    </span>
+                                                </div>
+                                                <div class="flex items-center cursor-pointer">
+                                                    <span class="flex items-center">
+                                                        <i class="fa fa-circle text-xs text-gray-400 mr-2"></i>
+                                                        <span>CP存量-带宽运营-睿因</span>
+                                                    </span>
+                                                </div>
+                                                <div class="flex items-center cursor-pointer">
+                                                    <span class="flex items-center">
+                                                        <i class="fa fa-circle text-xs text-gray-400 mr-2"></i>
+                                                        <span>CP存量-带宽运营-海同</span>
+                                                    </span>
+                                                </div>
+                                                <div class="tree-item">
+                                                    <div class="flex items-center cursor-pointer tree-node">
+                                                        <span class="flex items-center">
+                                                            <i class="fa fa-caret-right text-gray-400 mr-2"></i>
+                                                            <span>N新业务-会员权益</span>
+                                                        </span>
+                                                    </div>
+                                                    <div class="pl-6 mt-1 space-y-1 tree-children hidden">
+                                                        <div class="flex items-center cursor-pointer">
+                                                            <span class="flex items-center">
+                                                                <i class="fa fa-circle text-xs text-gray-400 mr-2"></i>
+                                                                <span>N新业务-会员权益-会员权益新增</span>
+                                                            </span>
+                                                        </div>
+                                                        <div class="flex items-center cursor-pointer">
+                                                            <span class="flex items-center">
+                                                                <i class="fa fa-circle text-xs text-gray-400 mr-2"></i>
+                                                                <span>N新业务-会员权益-会员权益存量</span>
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="tree-item">
+                                            <div class="flex items-center cursor-pointer tree-node">
+                                                <span class="flex items-center">
+                                                    <i class="fa fa-caret-right text-gray-400 mr-2"></i>
+                                                    <span>家庭业务</span>
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <div class="tree-item">
+                                            <div class="flex items-center cursor-pointer tree-node">
+                                                <span class="flex items-center">
+                                                    <i class="fa fa-caret-right text-gray-400 mr-2"></i>
+                                                    <span>产品</span>
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <div class="tree-item">
+                                            <div class="flex items-center cursor-pointer tree-node">
+                                                <span class="flex items-center">
+                                                    <i class="fa fa-caret-right text-gray-400 mr-2"></i>
+                                                    <span>产品权益</span>
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 右侧已选择指标 -->
+                        <div class="md:w-1/2 bg-gray-50 rounded-lg p-4">
+                            <h5 class="text-sm font-medium text-gray-700 mb-3">已选择态：</h5>
+                            <div class="overflow-x-auto">
+                                <table class="w-full">
+                                    <thead class="bg-gray-100 border-b border-gray-200">
+                                        <tr>
+                                            <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">序号</th>
+                                            <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">指标</th>
+                                            <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">指标周期</th>
+                                            <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">同比</th>
+                                            <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">环比</th>
+                                            <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">操作</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="bg-white divide-y divide-gray-200">
+                                        <tr>
+                                            <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-600">1</td>
+                                            <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-600">CP存量-带宽运营-升腾</td>
+                                            <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-600">日</td>
+                                            <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-600">
+                                                <input type="checkbox" checked class="rounded text-primary focus:ring-primary">
+                                            </td>
+                                            <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-600">
+                                                <input type="checkbox" checked class="rounded text-primary focus:ring-primary">
+                                            </td>
+                                            <td class="px-3 py-2 whitespace-nowrap text-sm text-red-500">
+                                                <button>删除</button>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-600">2</td>
+                                            <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-600">CP存量-带宽运营-睿因</td>
+                                            <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-600">日</td>
+                                            <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-600">
+                                                <input type="checkbox" class="rounded text-primary focus:ring-primary">
+                                            </td>
+                                            <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-600">
+                                                <input type="checkbox" class="rounded text-primary focus:ring-primary">
+                                            </td>
+                                            <td class="px-3 py-2 whitespace-nowrap text-sm text-red-500">
+                                                <button>删除</button>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-600">3</td>
+                                            <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-600">CP存量-带宽运营-海同</td>
+                                            <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-600">日</td>
+                                            <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-600">
+                                                <input type="checkbox" class="rounded text-primary focus:ring-primary">
+                                            </td>
+                                            <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-600">
+                                                <input type="checkbox" class="rounded text-primary focus:ring-primary">
+                                            </td>
+                                            <td class="px-3 py-2 whitespace-nowrap text-sm text-red-500">
+                                                <button>删除</button>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="p-5 border-t border-gray-200 flex justify-end space-x-3">
+                <button id="cancelEditSet" class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50">
+                    取消
+                </button>
+                <button class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90">
+                    保存
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 主内容区 -->
+    <main class="container mx-auto px-4 py-6">
+
+        <!-- 指标集汇总信息 -->
+        <div class="space-y-6 mb-8">
+            <!-- 指标集概览卡片 -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-white rounded-xl p-4 card-shadow">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-500">指标集总数</p>
+                            <h3 class="text-2xl font-bold text-gray-800">128</h3>
+                        </div>
+                        <div class="w-10 h-10 rounded-lg bg-secondary flex items-center justify-center">
+                            <i class="fa fa-sitemap text-primary"></i>
+                        </div>
+                    </div>
+                    <div class="mt-2 text-xs text-green-500 flex items-center">
+                        <i class="fa fa-arrow-up mr-1"></i> 较上月增长 5.3%
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl p-4 card-shadow">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-500">活跃指标集</p>
+                            <h3 class="text-2xl font-bold text-gray-800">96</h3>
+                        </div>
+                        <div class="w-10 h-10 rounded-lg bg-secondary flex items-center justify-center">
+                            <i class="fa fa-bolt text-primary"></i>
+                        </div>
+                    </div>
+                    <div class="mt-2 text-xs text-green-500 flex items-center">
+                        <i class="fa fa-arrow-up mr-1"></i> 较上月增长 3.2%
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl p-4 card-shadow">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-500">包含指标数</p>
+                            <h3 class="text-2xl font-bold text-gray-800">3,524</h3>
+                        </div>
+                        <div class="w-10 h-10 rounded-lg bg-secondary flex items-center justify-center">
+                            <i class="fa fa-database text-primary"></i>
+                        </div>
+                    </div>
+                    <div class="mt-2 text-xs text-green-500 flex items-center">
+                        <i class="fa fa-arrow-up mr-1"></i> 较上月增长 7.8%
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 指标集管理区 -->
+        <div class="bg-white rounded-xl p-4 card-shadow mb-6">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-4">
+                <h3 class="text-lg font-semibold text-gray-800 mb-2 md:mb-0">指标集列表</h3>
+                <div class="flex space-x-3">
+                    <div class="relative">
+                        <input type="text" placeholder="搜索指标集" class="pl-9 pr-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary">
+                        <i class="fa fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                    </div>
+                    <button class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 flex items-center btn-hover">
+                        <i class="fa fa-plus mr-1"></i> 新建指标集
+                    </button>
+                </div>
+            </div>
+            
+            <!-- 指标集表格 -->
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-gray-50 border-b border-gray-200">
+                        <tr>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">指标集名称</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">指标集编码</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">包含指标数</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">创建时间</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">更新时间</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">状态</th>
+                            <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">用户增长指标集</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-600">INDEXSET20260115001</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-600">15</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-600">2026-01-15</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-600">2026-02-08</td>
+                            <td class="px-4 py-3 whitespace-nowrap">
+                                <span class="px-2 py-1 bg-green-50 text-green-600 text-xs rounded-full">活跃</span>
+                            </td>
+                            <td class="px-4 py-3 whitespace-nowrap text-right text-sm font-medium">
+                                <button class="text-primary mr-3">查看</button>
+                                <button class="text-gray-600 mr-3">编辑</button>
+                                <button class="text-red-500">删除</button>
+                            </td>
+                        </tr>
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">网络质量指标集</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-600">INDEXSET20260110002</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-600">22</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-600">2026-01-10</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-600">2026-02-05</td>
+                            <td class="px-4 py-3 whitespace-nowrap">
+                                <span class="px-2 py-1 bg-green-50 text-green-600 text-xs rounded-full">活跃</span>
+                            </td>
+                            <td class="px-4 py-3 whitespace-nowrap text-right text-sm font-medium">
+                                <button class="text-primary mr-3">查看</button>
+                                <button class="text-gray-600 mr-3">编辑</button>
+                                <button class="text-red-500">删除</button>
+                            </td>
+                        </tr>
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">收入分析指标集</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-600">INDEXSET20260105003</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-600">18</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-600">2026-01-05</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-600">2026-02-01</td>
+                            <td class="px-4 py-3 whitespace-nowrap">
+                                <span class="px-2 py-1 bg-green-50 text-green-600 text-xs rounded-full">活跃</span>
+                            </td>
+                            <td class="px-4 py-3 whitespace-nowrap text-right text-sm font-medium">
+                                <button class="text-primary mr-3">查看</button>
+                                <button class="text-gray-600 mr-3">编辑</button>
+                                <button class="text-red-500">删除</button>
+                            </td>
+                        </tr>
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">5G业务指标集</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-600">INDEXSET20260101004</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-600">25</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-600">2026-01-01</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-600">2026-01-28</td>
+                            <td class="px-4 py-3 whitespace-nowrap">
+                                <span class="px-2 py-1 bg-green-50 text-green-600 text-xs rounded-full">活跃</span>
+                            </td>
+                            <td class="px-4 py-3 whitespace-nowrap text-right text-sm font-medium">
+                                <button class="text-primary mr-3">查看</button>
+                                <button class="text-gray-600 mr-3">编辑</button>
+                                <button class="text-red-500">删除</button>
+                            </td>
+                        </tr>
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">用户满意度指标集</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-600">INDEXSET20251220005</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-600">12</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-600">2025-12-20</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-600">2026-01-20</td>
+                            <td class="px-4 py-3 whitespace-nowrap">
+                                <span class="px-2 py-1 bg-gray-100 text-gray-600 text-xs rounded-full">已停用</span>
+                            </td>
+                            <td class="px-4 py-3 whitespace-nowrap text-right text-sm font-medium">
+                                <button class="text-primary mr-3">查看</button>
+                                <button class="text-gray-600 mr-3">编辑</button>
+                                <button class="text-red-500">删除</button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- 分页 -->
+            <div class="mt-4 flex items-center justify-between">
+                <div class="text-sm text-gray-600">
+                    显示 1 至 5 条，共 128 条
+                </div>
+                <div class="flex space-x-1">
+                    <button class="px-3 py-1 border border-gray-300 rounded-md text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                        <i class="fa fa-chevron-left"></i>
+                    </button>
+                    <button class="px-3 py-1 border border-primary bg-primary text-white rounded-md">1</button>
+                    <button class="px-3 py-1 border border-gray-300 rounded-md text-gray-600 hover:bg-gray-50">2</button>
+                    <button class="px-3 py-1 border border-gray-300 rounded-md text-gray-600 hover:bg-gray-50">3</button>
+                    <button class="px-3 py-1 border border-gray-300 rounded-md text-gray-600 hover:bg-gray-50">...</button>
+                    <button class="px-3 py-1 border border-gray-300 rounded-md text-gray-600 hover:bg-gray-50">26</button>
+                    <button class="px-3 py-1 border border-gray-300 rounded-md text-gray-600 hover:bg-gray-50">
+                        <i class="fa fa-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 指标集使用情况 -->
+        <div class="bg-white rounded-xl p-4 card-shadow">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4">指标集使用情况</h3>
+            <div class="h-64">
+                <canvas id="setUsageChart"></canvas>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // 页面加载完成后执行
+        document.addEventListener('DOMContentLoaded', function() {
+            // 初始化指标集使用情况图表
+            const ctx = document.getElementById('setUsageChart').getContext('2d');
+            const setUsageChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['用户增长', '网络质量', '收入分析', '5G业务', '用户满意度', '运营效率'],
+                    datasets: [{
+                        label: '指标集数量',
+                        data: [25, 32, 28, 41, 15, 22],
+                        backgroundColor: '#007AFF',
+                        borderColor: '#007AFF',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+
+            // 新建指标集模态框
+            const createSetModal = document.getElementById('createSetModal');
+            const closeCreateSetModal = document.getElementById('closeCreateSetModal');
+            const cancelCreateSet = document.getElementById('cancelCreateSet');
+
+            // 查找包含"新建指标集"文本的按钮
+            const buttons = document.querySelectorAll('button');
+            let createSetButton = null;
+            buttons.forEach(button => {
+                if (button.textContent.includes('新建指标集')) {
+                    createSetButton = button;
+                }
+            });
+
+            // 自动生成指标集编码
+            function generateMetricSetCode() {
+                // 获取当前日期，格式为YYYYMMDD
+                const now = new Date();
+                const year = now.getFullYear();
+                const month = String(now.getMonth() + 1).padStart(2, '0');
+                const day = String(now.getDate()).padStart(2, '0');
+                const dateStr = `${year}${month}${day}`;
+                
+                // 生成3位随机序号（实际项目中应该从数据库获取最大值加1）
+                const sequence = String(Math.floor(Math.random() * 1000)).padStart(3, '0');
+                
+                // 组合编码
+                return `INDEXSET${dateStr}${sequence}`;
+            }
+            
+            if (createSetButton) {
+                createSetButton.addEventListener('click', function() {
+                    // 生成并填充指标集编码
+                    const metricSetCodeInput = document.getElementById('metricSetCode');
+                    if (metricSetCodeInput) {
+                        metricSetCodeInput.value = generateMetricSetCode();
+                    }
+                    createSetModal.classList.remove('hidden');
+                });
+            }
+
+            if (closeCreateSetModal) {
+                closeCreateSetModal.addEventListener('click', function() {
+                    createSetModal.classList.add('hidden');
+                });
+            }
+
+            if (cancelCreateSet) {
+                cancelCreateSet.addEventListener('click', function() {
+                    createSetModal.classList.add('hidden');
+                });
+            }
+
+            // 点击模态框外部关闭
+            if (createSetModal) {
+                createSetModal.addEventListener('click', function(e) {
+                    if (e.target === createSetModal) {
+                        createSetModal.classList.add('hidden');
+                    }
+                });
+            }
+            
+            // 查看指标集模态框
+            const viewSetModal = document.getElementById('viewSetModal');
+            const closeViewSetModal = document.getElementById('closeViewSetModal');
+            const closeViewSet = document.getElementById('closeViewSet');
+            
+            // 编辑指标集模态框
+            const editSetModal = document.getElementById('editSetModal');
+            const closeEditSetModal = document.getElementById('closeEditSetModal');
+            const cancelEditSet = document.getElementById('cancelEditSet');
+            
+            // 为查看按钮添加点击事件
+            const viewButtons = document.querySelectorAll('button');
+            for (let i = 0; i < viewButtons.length; i++) {
+                const button = viewButtons[i];
+                if (button.textContent.trim() === '查看') {
+                    button.addEventListener('click', function() {
+                        if (viewSetModal) {
+                            viewSetModal.classList.remove('hidden');
+                        }
+                    });
+                }
+            }
+            
+            // 为编辑按钮添加点击事件
+            const editButtons = document.querySelectorAll('button');
+            for (let i = 0; i < editButtons.length; i++) {
+                const button = editButtons[i];
+                if (button.textContent.trim() === '编辑') {
+                    button.addEventListener('click', function() {
+                        if (editSetModal) {
+                            editSetModal.classList.remove('hidden');
+                        }
+                    });
+                }
+            }
+            
+            // 关闭查看指标集模态框
+            if (closeViewSetModal) {
+                closeViewSetModal.addEventListener('click', function() {
+                    viewSetModal.classList.add('hidden');
+                });
+            }
+            
+            if (closeViewSet) {
+                closeViewSet.addEventListener('click', function() {
+                    viewSetModal.classList.add('hidden');
+                });
+            }
+            
+            // 点击查看模态框外部关闭
+            if (viewSetModal) {
+                viewSetModal.addEventListener('click', function(e) {
+                    if (e.target === viewSetModal) {
+                        viewSetModal.classList.add('hidden');
+                    }
+                });
+            }
+            
+            // 关闭编辑指标集模态框
+            if (closeEditSetModal) {
+                closeEditSetModal.addEventListener('click', function() {
+                    editSetModal.classList.add('hidden');
+                });
+            }
+            
+            if (cancelEditSet) {
+                cancelEditSet.addEventListener('click', function() {
+                    editSetModal.classList.add('hidden');
+                });
+            }
+            
+            // 点击编辑模态框外部关闭
+            if (editSetModal) {
+                editSetModal.addEventListener('click', function(e) {
+                    if (e.target === editSetModal) {
+                        editSetModal.classList.add('hidden');
+                    }
+                });
+            }
+
+            // 树形结构交互
+            const treeNodes = document.querySelectorAll('.tree-node');
+            treeNodes.forEach(node => {
+                node.addEventListener('click', function() {
+                    const children = this.nextElementSibling;
+                    const icon = this.querySelector('.fa-caret-down, .fa-caret-right');
+                    if (children) {
+                        children.classList.toggle('hidden');
+                        if (icon) {
+                            if (children.classList.contains('hidden')) {
+                                icon.classList.remove('fa-caret-down');
+                                icon.classList.add('fa-caret-right');
+                            } else {
+                                icon.classList.remove('fa-caret-right');
+                                icon.classList.add('fa-caret-down');
+                            }
+                        }
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>
